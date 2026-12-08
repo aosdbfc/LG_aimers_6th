@@ -31,6 +31,18 @@ def make_splits(target, n_splits=FOLDS, seed=SEED):
     return list(splitter.split(np.zeros(len(target)), target))
 
 
+def analysis_partitions(target, seed=SEED):
+    """Reserve about 60% for EDA, 20% for interpretation and 20% for final evaluation."""
+    development, holdout = make_splits(target, seed=seed)[0]
+    explore, importance = make_splits(target.iloc[development], n_splits=4, seed=seed)[0]
+    return {
+        "exploration": development[explore],
+        "importance": development[importance],
+        "development": development,
+        "holdout": holdout,
+    }
+
+
 def cross_fit(data, splits, predict):
     oof = np.full(len(data.train), np.nan)
     test_sum = np.zeros(len(data.test))
@@ -64,6 +76,18 @@ def _metrics(actual, probabilities):
     }
 
 
+def score_predictions(frame, target, probabilities):
+    """Score a validation set overall and within each treatment type."""
+    actual = np.asarray(target)
+    probabilities = check_probabilities(probabilities, len(actual))
+    groups = treatment_groups(frame).to_numpy()
+    by_treatment = {}
+    for treatment in sorted(set(groups)):
+        index = groups == treatment
+        by_treatment[treatment] = _metrics(actual[index], probabilities[index])
+    return {"overall": _metrics(actual, probabilities), "by_treatment": by_treatment}
+
+
 def evaluate(data, splits, predictions):
     target = data.target.to_numpy()
     probabilities = check_probabilities(predictions.oof, len(target))
@@ -74,17 +98,13 @@ def evaluate(data, splits, predictions):
             **_metrics(target[valid_rows], probabilities[valid_rows]),
             "fit_and_predict_seconds": predictions.seconds[number - 1],
         })
-    groups = treatment_groups(data.train).to_numpy()
-    by_treatment = {}
-    for treatment in sorted(set(groups)):
-        index = groups == treatment
-        by_treatment[treatment] = _metrics(target[index], probabilities[index])
+    summary = score_predictions(data.train, target, probabilities)
     auc_values = [fold["roc_auc"] for fold in folds]
     return {
-        "overall_oof": _metrics(target, probabilities),
+        "overall_oof": summary["overall"],
         "fold_roc_auc_mean": float(np.mean(auc_values)),
         "fold_roc_auc_std": float(np.std(auc_values)),
-        "by_treatment": by_treatment,
+        "by_treatment": summary["by_treatment"],
         "folds": folds,
     }
 

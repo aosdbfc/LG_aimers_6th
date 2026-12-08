@@ -26,4 +26,6 @@
 - ROC-AUC가 공식 지표입니다. 클래스 불균형의 영향을 함께 보기 위해 Average Precision을 기록하고, 확률 오차는 Log Loss로 보조 확인합니다. 한 클래스만 있는 시술군의 AUC·Average Precision은 JSON에서 `null`로 기록합니다.
 - `validation.json`의 `overall_oof`는 전체 OOF 예측에 점수를 한 번 계산한 값입니다. `fold_roc_auc_mean`은 fold별 점수의 평균이므로 두 값이 다를 수 있습니다.
 
+00에서 비교 후보를 만들고 07에서 순열이나 묶음 제거로 확인합니다. 08의 Optuna 설정은 개발 데이터에서 고르고 최종 홀드아웃에서 기본 설정과 비교합니다. [인사이트 검증 가이드](analysis_workflow.md)
+
 [노트북 목록](../README.md#모델링-노트북)
